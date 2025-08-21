@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>มาตรฐาน GSB</title>
+<style>
+  :root{--bg:#0b0f14;--card:#141a21;--ink:#e8f0ff;--muted:#9bb0c5;--accent:#22d3ee;--right:#22c55e;--wrong:#ef4444;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 800px at 70% -10%,#192230,transparent),var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);}
+  .wrap{max-width:880px;margin:24px auto;padding:16px}
+  .card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid #1f2937;border-radius:18px;padding:24px 20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  h1{text-align:center;font-size:clamp(22px,3vw,28px);margin:0 0 8px}
+  .page-num{position:absolute;top:10px;right:14px;color:#9bb0c5;font-size:12px;background:#0f1720;border:1px solid #1f2937;padding:4px 8px;border-radius:999px}
+  .progress{height:8px;background:#0f1720;border-radius:999px;overflow:hidden;margin:14px 0 8px}
+  .bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),#34d399);transition:width .35s ease}
+  .q{font-size:clamp(20px,2.6vw,26px);margin:12px 0 16px;line-height:1.5;text-align:center}
+  .grid{display:grid;gap:10px}
+  .opt{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid #1f2937;border-radius:14px;padding:12px 14px;cursor:pointer;transition:.15s transform,.2s border-color}
+  .opt:active{transform:scale(.99)}
+  .opt.right{border-color:var(--right);background:linear-gradient(180deg,#0d1b14,#0a1210)}
+  .opt.wrong{border-color:var(--wrong);background:linear-gradient(180deg,#1b0d0d,#120a0a)}
+  .opt .dot{flex:0 0 26px;height:26px;border-radius:50%;border:2px solid #314256;margin-top:2px}
+  .opt.right .dot{border-color:var(--right);background:rgba(34,197,94,.2)}
+  .opt.wrong .dot{border-color:var(--wrong);background:rgba(239,68,68,.2)}
+  .actions{display:flex;gap:10px;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+  button{appearance:none;border:1px solid #1f2937;background:#0f1720;color:var(--ink);padding:10px 14px;border-radius:12px;cursor:pointer}
+  button.primary{background:linear-gradient(90deg,#0891b2,#0ea5e9);border-color:#0ea5e9}
+  button.primary:disabled{opacity:.5;cursor:not-allowed}
+  button.ghost{background:transparent}
+  .score{font-size:24px;margin:6px 0 2px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div id="pageNum" class="page-num">1</div>
+    <h1>มาตรฐาน GSB</h1>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div id="quiz"></div>
+    <div class="actions">
+      <button id="prevBtn" class="ghost">ย้อนกลับ</button>
+      <button id="restartBtn" class="ghost">เริ่มใหม่</button>
+      <button id="nextBtn" class="primary" disabled>ข้อต่อไป ▶</button>
+    </div>
+    <div id="result" style="display:none;margin-top:10px"></div>
+  </div>
+</div>
+
+<script>
+const truths = [
+  "การต้อนรับแบบเครือพญาไท-เปาโล",
+  "การต้อนรับทางโทรศัพท์",
+  "การรับเรื่องร้องเรียนจากผู้รับบริการ",
+  "การส่งต่อผู้รับบริการ",
+  "การให้ข้อมูลและข่าวสาร",
+  "การใช้พื้นที่ที่ร่วมกับผู้รับบริการ",
+  "การสร้างบรรยากาศที่อบอุ่น",
+  "บุคลิกภาพและการให้เกียรติผู้รับบริการ",
+  "การสรุปบริการและการส่งผู้รับบริการ",
+  "การให้บริการที่เกินความคาดหมาย",
+  "การให้บริการผู้รับบริการต่างวัฒนธรรม",
+];
+
+// 18 decoys per topic (clean Thai humor, varied themes)
+const decoysBank = [
+  // 1
+  ["การต้อนรับทาง TikTok Live","การต้อนรับด้วยเพลงเปิดร้าน","การต้อนรับทางรถแห่งานวัด","การต้อนรับทางป้าข้างบ้านตะโกน","การต้อนรับทางลุงหน้าปากซอยโบกมือ","การต้อนรับผ่านหอกระจายข่าว","การต้อนรับแบบแจกยาดม","การต้อนรับด้วยคาราโอเกะหน้าบ้าน","การต้อนรับด้วยเสียงนกหวีดกีฬา","การต้อนรับแบบโชว์ควงปากกา","การต้อนรับด้วยเสียงประกาศหมู่บ้าน","การต้อนรับด้วยป้ายไฟงานวัด","การต้อนรับด้วยกลองยาวโรงเรียน","การต้อนรับผ่านเพจชุมชน","การต้อนรับแบบยืนยิ้มหน้าปากซอย","การต้อนรับด้วยเสียงรถไอติม","การต้อนรับด้วยหม้อแกงหอมๆ","การต้อนรับด้วยซุ้มลูกโป่ง"],
+  // 2
+  ["การต้อนรับทางเสียงรถพุ่มพวง","การต้อนรับผ่านวิทยุสื่อสารวิน","การต้อนรับทางประกาศหมู่บ้าน","การต้อนรับด้วยโทรโข่งงานวัด","การต้อนรับผ่านกลุ่มไลน์หมู่บ้าน","การต้อนรับผ่านร้านตัดผม","การต้อนรับทางร้านชำหัวมุม","การต้อนรับผ่านเสียงตามสายในซอย","การต้อนรับด้วยรถกระบะติดลำโพง","การต้อนรับผ่านร้านกาแฟรถเข็น","การต้อนรับผ่านร้านเกมส์","การต้อนรับด้วยร้านก๋วยเตี๋ยวหน้าปากซอย","การต้อนรับผ่านตู้สาธารณะหยอดเหรียญ","การต้อนรับผ่านออดประตูบ้าน","การต้อนรับด้วยเสียงกดกริ่งยาว ๆ","การต้อนรับผ่านเครื่องเล่นคาราโอเกะ","การต้อนรับจากวินหน้าปากซอย","การต้อนรับจากแม่ค้าขายผัก"],
+  // 3
+  ["การรับเรื่องหวยงวดหน้า","การรับเรื่องแมวบ้านหาย","การรับเรื่องลืมกุญแจห้อง","การรับเรื่องคิวหมูกระทะ","การรับเรื่องลืมมือถือในรถ","การรับเรื่องเสียงหอนหมาทั้งซอย","การรับเรื่องน้ำหยดจากแอร์","การรับเรื่องท่อน้ำตัน","การรับเรื่องป้ายหมู่บ้านเอียง","การรับเรื่องห้องซ้อมดนตรีดัง","การรับเรื่องลืมตังค์ไว้ที่ปั๊ม","การรับเรื่องเสื้อทีมบอลหาย","การรับเรื่องลืมปิ่นโต","การรับเรื่องแก๊สหุงต้มหมด","การรับเรื่องเก้าอี้โยกดังเอี๊ยด","การรับเรื่องปริศนาข้าวเหนียวมะม่วงหาย","การรับเรื่องบัวลอยล้นหม้อ","การรับเรื่องปลั๊กพ่วงร้อน"],
+  // 4
+  ["การส่งต่อด้วย GrabBike","การส่งต่อผ่านไลน์กลุ่มญาติ","การส่งต่อด้วยวินหน้าปากซอย","การส่งต่อด้วยเรือหางยาว","การส่งต่อด้วยรถไฟฟ้าสีชมพู","การส่งต่อด้วยกระบะยกสูง","การส่งต่อด้วยจักรยานปั่นไว","การส่งต่อด้วยรถตุ๊กตุ๊ก","การส่งต่อด้วยรถเข็นผลไม้","การส่งต่อด้วยโดรนจินตนาการ","การส่งต่อด้วยสเก็ตไฟฟ้า","การส่งต่อด้วยรถสองแถว","การส่งต่อด้วยรถอีแต๋น","การส่งต่อด้วยเรือแจว","การส่งต่อด้วยรถลากตลาดนัด","การส่งต่อด้วยรถเข็นลูกชิ้น","การส่งต่อด้วยพัสดุเก็บปลายทาง","การส่งต่อด้วยรถแห่โฆษณา"],
+  // 5
+  ["การให้ข้อมูลจากเสียงตามสาย","การให้ข้อมูลจากตลาดนัด","การให้ข้อมูลจากป้ายหน้าวัด","การให้ข้อมูลจากพ่อค้าเร่","การให้ข้อมูลจากร้านกาแฟรถเข็น","การให้ข้อมูลจากลุงช่างแอร์","การให้ข้อมูลจากแม่ค้าออนไลน์","การให้ข้อมูลจากรายการชุมชน","การให้ข้อมูลจากบอร์ดหน้าลิฟต์","การให้ข้อมูลจากศาลาประชาคม","การให้ข้อมูลจากพี่ รปภ.","การให้ข้อมูลจากเสาไฟอัจฉริยะ","การให้ข้อมูลจากป้ายรถเมล์","การให้ข้อมูลจากร้านตัดผม","การให้ข้อมูลจากเสียงรถแห่","การให้ข้อมูลจากใบปลิวหน้าตลาด","การให้ข้อมูลจากป้ายไวนิลใหญ่","การให้ข้อมูลจากเสียงหม้อแกงเดือด"],
+  // 6
+  ["การใช้พื้นที่ร่วมกับวงหมอลำซ้อม","การใช้พื้นที่ร่วมกับเต็นท์ขายเสื้อ","การใช้พื้นที่ร่วมกับงานเลี้ยงรุ่น","การใช้พื้นที่ร่วมกับขายของมือสอง","การใช้พื้นที่ร่วมกับซุ้มชานม","การใช้พื้นที่ร่วมกับบอร์ดเกม","การใช้พื้นที่ร่วมกับออกร้านงานวัด","การใช้พื้นที่ร่วมกับวงโฟล์คซอง","การใช้พื้นที่ร่วมกับคลับวิ่งเย็น","การใช้พื้นที่ร่วมกับซ้อมเชียร์","การใช้พื้นที่ร่วมกับซุ้มลูกชิ้น","การใช้พื้นที่ร่วมกับสแตนด์เชียร์บอล","การใช้พื้นที่ร่วมกับร้านถ่ายรูปด่วน","การใช้พื้นที่ร่วมกับพื้นที่สเก็ต","การใช้พื้นที่ร่วมกับมุมอ่านการ์ตูน","การใช้พื้นที่ร่วมกับสนามแบดพับได้","การใช้พื้นที่ร่วมกับแลกการ์ดสะสม","การใช้พื้นที่ร่วมกับตั้งวงคาราโอเกะ"],
+  // 7
+  ["การสร้างบรรยากาศงานบวชบ้านๆ","การสร้างบรรยากาศละครหลังข่าว","การสร้างบรรยากาศงานกาชาด","การสร้างบรรยากาศวงเหล้าหน้าปั๊ม","การสร้างบรรยากาศตลาดนัดเย็น","การสร้างบรรยากาศสงกรานต์หน้าบ้าน","การสร้างบรรยากาศลอยกระทง","การสร้างบรรยากาศงานทอดกฐิน","การสร้างบรรยากาศงานวิ่งการกุศล","การสร้างบรรยากาศเชียร์บอลหน้าร้าน","การสร้างบรรยากาศบั้งไฟ","การสร้างบรรยากาศคอนเสิร์ตลูกทุ่ง","การสร้างบรรยากาศเทศกาลกินเจ","การสร้างบรรยากาศงานเปิดหมู่บ้านใหม่","การสร้างบรรยากาศเวทีมวยวัด","การสร้างบรรยากาศเปิดหม้อชาบู","การสร้างบรรยากาศเปิดหม้อหุงข้าว","การสร้างบรรยากาศจิบชาเย็นริมทาง"],
+  // 8
+  ["บุคลิกภาพแบบพี่วินใจดี","บุคลิกภาพแบบป้าข้างบ้านนักเล่า","บุคลิกภาพแบบพิธีกรงานวัด","บุคลิกภาพแบบหนุ่มเซลส์ขาลุย","บุคลิกภาพแบบครูพละพลังเยอะ","บุคลิกภาพแบบพี่ รปภ.ใจดี","บุคลิกภาพแบบแม่ค้าข้าวแกง","บุคลิกภาพแบบพ่อค้าขายปลา","บุคลิกภาพแบบช่างไฟใจเย็น","บุคลิกภาพแบบไปรษณีย์ส่งยิ้ม","บุคลิกภาพแบบคนขับสองแถว","บุคลิกภาพแบบช่างซ่อมจักรยาน","บุคลิกภาพแบบพี่เทรนเนอร์ฟิตเนส","บุคลิกภาพแบบคุณลุงปลูกผัก","บุคลิกภาพแบบคุณป้ารักสะอาด","บุคลิกภาพแบบบาริสต้ายิ้มเก่ง","บุคลิกภาพแบบพนักงานห้างใจดี","บุคลิกภาพแบบนักพากย์สนาม"],
+  // 9
+  ["การสรุปบริการด้วยคลิปรีแคป 15 วิ","การสรุปบริการด้วยอีโมจิอย่างเดียว","การสรุปบริการด้วยเสียงแคน","การสรุปบริการด้วยกระดาษโพสต์อิท","การสรุปบริการด้วยหอกระจายข่าว","การสรุปบริการด้วยบัตรคิวย้อนยุค","การสรุปบริการด้วยลำโพงบลูทูธ","การสรุปบริการด้วยเพลงประกอบ","การสรุปบริการด้วยปากกาสีสด","การสรุปบริการด้วย QR เสียง","การสรุปบริการด้วยลำโพงข้างตลาด","การสรุปบริการด้วยสมุดเช็คชื่อ","การสรุปบริการด้วยโน้ตแปะประตู","การสรุปบริการด้วยตู้ประกาศเสียง","การสรุปบริการด้วยรูปการ์ตูน","การสรุปบริการด้วยธงราว","การสรุปบริการด้วยกระดิ่งร้านค้า","การสรุปบริการด้วยข้อความผ่านไลน์"],
+  // 10
+  ["การให้บริการแบบลุ้นของแถมงานวัด","การให้บริการแบบแจกชิมฟรีตลาดนัด","การให้บริการแบบโชว์ไมค์เสียงใส","การให้บริการแบบเสิร์ฟน้ำสมุนไพร","การให้บริการแบบกาชาปอง","การให้บริการแบบพาเหรดเปิดงาน","การให้บริการแบบทายปัญหามีรางวัล","การให้บริการแบบเช็คอินรับส่วนลด","การให้บริการแบบแสตมป์สะสม","การให้บริการแบบเขียนชื่อติดเข็มกลัด","การให้บริการแบบเดินเสิร์ฟผลไม้","การให้บริการแบบแจกถุงผ้า","การให้บริการแบบยิ้มรับขวัญ","การให้บริการแบบต้อนรับด้วยดนตรี","การให้บริการแบบถ่ายรูปโบอิ้ง","การให้บริการแบบตู้น้ำดื่มฟรี","การให้บริการแบบมุมพักผ่อนเย็น","การให้บริการแบบรถรับส่งฟรี"],
+  // 11
+  ["การให้บริการต่างวัฒนธรรมด้วยท่าเต้น","การให้บริการต่างวัฒนธรรมด้วยเพลงลูกทุ่ง","การให้บริการต่างวัฒนธรรมแบบโชว์ลิเก","การให้บริการต่างวัฒนธรรมแบบรายการเกมโชว์","การให้บริการต่างวัฒนธรรมด้วยซุ้มอาหารพื้นบ้าน","การให้บริการต่างวัฒนธรรมด้วยโปสการ์ด","การให้บริการต่างวัฒนธรรมด้วยพิธีกรสองภาษา","การให้บริการต่างวัฒนธรรมด้วยชุดประจำชาติ","การให้บริการต่างวัฒนธรรมด้วยรอยยิ้มสยาม","การให้บริการต่างวัฒนธรรมด้วยเวิร์กช็อป","การให้บริการต่างวัฒนธรรมด้วยป้ายต้อนรับ","การให้บริการต่างวัฒนธรรมด้วยเพลงพื้นเมือง","การให้บริการต่างวัฒนธรรมด้วยภาพประกอบ","การให้บริการต่างวัฒนธรรมด้วยล่ามอาสา","การให้บริการต่างวัฒนธรรมด้วยสื่อมัลติมีเดีย","การให้บริการต่างวัฒนธรรมด้วยน้ำสมุนไพร","การให้บริการต่างวัฒนธรรมด้วยบอร์ดคำศัพท์","การให้บริการต่างวัฒนธรรมด้วยแผนที่ชุมชน"],
+];
+
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+
+// Shuffle each pool initially
+const pools = decoysBank.map(p=>shuffle(p.slice()));
+
+// Build 55 items with per-topic rotating decoys (unique 3 per round × 5 rounds)
+const TOTAL = 55;
+const bank = [];
+for(let i=0;i<TOTAL;i++){
+  const topicIdx = i % 11;               // 0..10 -> ข้อ1..11
+  const round = Math.floor(i/11);        // 0..4
+  const label = `ข้อ${topicIdx+1}`;
+  // take non-overlapping triples per round
+  const start = (round*3) % pools[topicIdx].length;
+  const decoys = [ pools[topicIdx][start], pools[topicIdx][start+1], pools[topicIdx][start+2] ];
+  const optionsBase = [{text: truths[topicIdx], correct:true}, ...decoys.map(t=>({text:t, correct:false}))];
+  bank.push({page:i+1, topicIdx, label, optionsBase, options:null, picked:null});
+}
+
+let idx=0, score=0, finished=false;
+const els = {
+  quiz: document.getElementById('quiz'),
+  bar: document.getElementById('bar'),
+  pageNum: document.getElementById('pageNum'),
+  result: document.getElementById('result'),
+  prevBtn: document.getElementById('prevBtn'),
+  nextBtn: document.getElementById('nextBtn'),
+  restartBtn: document.getElementById('restartBtn'),
+};
+
+function render(){
+  const q = bank[idx];
+  if(!q.options){ q.options = shuffle(q.optionsBase.slice()); }
+  els.pageNum.textContent = q.page;
+  els.quiz.innerHTML = `
+    <div class="q">${q.label}</div>
+    <div class="grid">
+      ${q.options.map((o,i)=>`
+        <div class="opt ${q.picked!=null ? (o.correct ? 'right' : (q.picked===i?'wrong':'')) : ''}" data-i="${i}" role="button" tabindex="0">
+          <div class="dot"></div><div>${o.text}</div>
+        </div>`).join('')}
+    </div>
+  `;
+  [...els.quiz.querySelectorAll('.opt')].forEach(el=>{
+    el.addEventListener('click',()=>{
+      if(bank[idx].picked!=null) return;
+      const i = Number(el.dataset.i);
+      bank[idx].picked = i;
+      if(q.options[i].correct) score++;
+      render();
+    });
+  });
+  els.bar.style.width = `${(idx/TOTAL)*100}%`;
+  els.prevBtn.disabled = idx===0;
+  els.nextBtn.disabled = bank[idx].picked==null;
+  els.result.style.display = finished ? 'block' : 'none';
+}
+
+function next(){
+  if(idx < TOTAL-1){ idx++; render(); }
+  else{
+    finished=true;
+    els.bar.style.width='100%';
+    els.result.innerHTML = `<div class="score">จบเกม! คะแนน ${score}/${TOTAL}</div>`;
+    render();
+  }
+}
+function prev(){ if(idx>0){ idx--; render(); } }
+function restart(){
+  // Reshuffle pools and rebuild rotating triples to avoid repetition
+  for(let t=0;t<pools.length;t++){ shuffle(pools[t]); }
+  for(let i=0;i<bank.length;i++){
+    const topicIdx = i % 11;
+    const round = Math.floor(i/11);
+    const start = (round*3) % pools[topicIdx].length;
+    const decoys = [ pools[topicIdx][start], pools[topicIdx][start+1], pools[topicIdx][start+2] ];
+    bank[i].optionsBase = [{text: truths[topicIdx], correct:true}, ...decoys.map(t=>({text:t, correct:false}))];
+    bank[i].options = null;
+    bank[i].picked = null;
+  }
+  idx=0; score=0; finished=false; render();
+}
+
+els.prevBtn.addEventListener('click', prev);
+els.nextBtn.addEventListener('click', next);
+els.restartBtn.addEventListener('click', restart);
+render();
+</script>
+</body>
+</html>
